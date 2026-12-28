@@ -94,6 +94,7 @@ function chatRequest(body) {
       ?{type:'image_url',image_url:{url:part.image_url}}
       :{type:'text',text:part.text})
   }));
+  if(body.instructions) messages.unshift({role:'system',content:body.instructions});
   return {model:body.model,messages,stream:body.stream};
 }
 

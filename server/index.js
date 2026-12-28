@@ -36,6 +36,13 @@ function validate(q) {
 const privacy = readFileSync(new URL('./privacy.html', import.meta.url));
 const extensionPaths = new Set(['/pair', '/session/revoke', '/analyze']);
 const adminPaths = new Set(['/admin/pair', '/admin/revoke']);
+const answerFormat = [
+  'Пиши ответ обычным текстом без LaTeX, Markdown и блоков формул. Для вычислений используй знаки ×, ÷ и =.',
+  'Если задание просит заполнить поля, выведи по одной строке на поле в порядке на странице.',
+  'Для нескольких полей с именами или подписями используй вид «имя или подпись = значение». Сохраняй требуемую точность.',
+  'Если требуется одно число, выведи только число. В вопросе с вариантами укажи обозначение и текст выбранного варианта.',
+  'Добавляй рассуждение после ответов только когда оно явно требуется в задании. Если нужен программный код, сохрани отступы.'
+].join(' ');
 
 const server = http.createServer(async (req, res) => {
   const reply = (status, data) => {
@@ -106,7 +113,7 @@ const server = http.createServer(async (req, res) => {
     const content = [];
     if (q.text.trim()) content.push({type:'input_text',text:q.text});
     if (q.image) content.push({type:'input_image',image_url:q.image});
-    const body = {model:modelId,input:[{role:'user',content}],stream:true};
+    const body = {model:modelId,instructions:answerFormat,input:[{role:'user',content}],stream:true};
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(new DOMException(
