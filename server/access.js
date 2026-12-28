@@ -6,7 +6,7 @@ const token = bytes => randomBytes(bytes).toString('base64url');
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
-export function createAccess({ adminToken, reviewCode, database = ':memory:', dailyLimit = 100 }) {
+export function createAccess({ adminToken, reviewCode, temporaryAccess, database = ':memory:', dailyLimit = 100 }) {
   if (!adminToken || adminToken.length < 32) throw Error('Задайте случайный STUDY_ADMIN_TOKEN длиной от 32 символов.');
   if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) throw Error('STUDY_DAILY_LIMIT должен быть положительным целым числом.');
 
@@ -14,6 +14,10 @@ export function createAccess({ adminToken, reviewCode, database = ':memory:', da
 
   const adminHash = Buffer.from(digest(adminToken), 'hex');
   const reviewHash = reviewCode ? Buffer.from(digest(reviewCode), 'hex') : null;
+  const temporary = temporaryAccess?.match(/^([a-f0-9]{64}):(\d{13})$/);
+  if (temporaryAccess && !temporary) throw Error('STUDY_TEMP_ACCESS: ожидается хеш SHA-256 и время истечения через двоеточие.');
+  const temporaryHash = temporary ? Buffer.from(temporary[1], 'hex') : null;
+  const temporaryExpiry = temporary ? Number(temporary[2]) : 0;
   const db = new DatabaseSync(database);
   db.exec(`
     CREATE TABLE IF NOT EXISTS pairing (
@@ -80,6 +84,10 @@ export function createAccess({ adminToken, reviewCode, database = ':memory:', da
     },
     session(secret) {
       return lookup.get(digest(secret), Date.now());
+    },
+    allowsTemporaryRequest(secret) {
+      return temporaryHash !== null && Date.now() < temporaryExpiry &&
+        timingSafeEqual(temporaryHash, Buffer.from(digest(secret), 'hex'));
     },
     revoke(id) {
       deletePairing.run(id);

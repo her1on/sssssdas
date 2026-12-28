@@ -8,6 +8,7 @@ const host = process.env.PORT ? '0.0.0.0' : '127.0.0.1';
 const access = createAccess({
   adminToken: process.env.STUDY_ADMIN_TOKEN,
   reviewCode: process.env.STUDY_REVIEW_CODE,
+  temporaryAccess: process.env.STUDY_TEMP_ACCESS,
   database: process.env.STUDY_DB_PATH,
   dailyLimit: Number(process.env.STUDY_DAILY_LIMIT ?? 100)
 });
@@ -90,7 +91,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     const session = access.session(secret);
-    if (!session) return reply(401, {error:'Подключите расширение заново в настройках.'});
+    const temporaryRequest = req.url === '/analyze' && access.allowsTemporaryRequest(secret);
+    if (!session && !temporaryRequest) return reply(401, {error:'Подключите расширение заново в настройках.'});
     if (req.url === '/session/revoke') {
       access.revoke(session.id);
       return reply(200, {ok:true});
