@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createAccess } from './access.js';
 import { answer, hasApiKey, modelId, providerName } from './provider.js';
 
@@ -6,6 +7,7 @@ const port = Number(process.env.PORT ?? 43127);
 const host = process.env.PORT ? '0.0.0.0' : '127.0.0.1';
 const access = createAccess({
   adminToken: process.env.STUDY_ADMIN_TOKEN,
+  reviewCode: process.env.STUDY_REVIEW_CODE,
   database: process.env.STUDY_DB_PATH,
   dailyLimit: Number(process.env.STUDY_DAILY_LIMIT ?? 100)
 });
@@ -30,6 +32,7 @@ function validate(q) {
   if (!q.text.trim() && !q.image) throw Error('Добавьте текст или изображение.');
 }
 
+const privacy = readFileSync(new URL('./privacy.html', import.meta.url));
 const extensionPaths = new Set(['/pair', '/session/revoke', '/analyze']);
 const adminPaths = new Set(['/admin/pair', '/admin/revoke']);
 
@@ -41,6 +44,10 @@ const server = http.createServer(async (req, res) => {
 
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET' && req.url === '/health') return reply(200, {ok:true});
+  if (req.method === 'GET' && req.url === '/privacy') {
+    res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff'});
+    return res.end(privacy);
+  }
 
   const origin = req.headers.origin;
   const isAdminPath = adminPaths.has(req.url);

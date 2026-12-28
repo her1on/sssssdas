@@ -6,11 +6,14 @@ const token = bytes => randomBytes(bytes).toString('base64url');
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
-export function createAccess({ adminToken, database = ':memory:', dailyLimit = 100 }) {
+export function createAccess({ adminToken, reviewCode, database = ':memory:', dailyLimit = 100 }) {
   if (!adminToken || adminToken.length < 32) throw Error('Задайте случайный STUDY_ADMIN_TOKEN длиной от 32 символов.');
   if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) throw Error('STUDY_DAILY_LIMIT должен быть положительным целым числом.');
 
+  if (reviewCode && !/^[\w-]{24}$/.test(reviewCode)) throw Error('STUDY_REVIEW_CODE должен содержать 24 символа base64url.');
+
   const adminHash = Buffer.from(digest(adminToken), 'hex');
+  const reviewHash = reviewCode ? Buffer.from(digest(reviewCode), 'hex') : null;
   const db = new DatabaseSync(database);
   db.exec(`
     CREATE TABLE IF NOT EXISTS pairing (
@@ -55,10 +58,18 @@ export function createAccess({ adminToken, database = ':memory:', dailyLimit = 1
     pair(code) {
       const now = Date.now();
       const sessionToken = token(32);
+      const codeHash = digest(code);
+      if (reviewHash && timingSafeEqual(reviewHash, Buffer.from(codeHash, 'hex'))) {
+        pruneSessions.run(now);
+        const expiresAt = now + 30 * minute;
+        createSession.run(token(12), digest(sessionToken), expiresAt);
+        return { token: sessionToken, expiresAt };
+      }
+
       const expiresAt = now + 30 * day;
       db.exec('BEGIN IMMEDIATE');
       try {
-        const pairing = consumePairing.get(digest(code), now);
+        const pairing = consumePairing.get(codeHash, now);
         if (pairing) createSession.run(pairing.id, digest(sessionToken), expiresAt);
         db.exec('COMMIT');
         return pairing ? { token: sessionToken, expiresAt } : null;

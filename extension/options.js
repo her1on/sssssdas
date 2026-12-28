@@ -33,7 +33,7 @@ form.addEventListener('submit', async event => {
   try {
     const origin = serverOrigin(server.value);
     const pairingCode = code.value.trim();
-    if (!/^[\w-]{24}$/.test(pairingCode)) throw Error('Вставьте одноразовый код целиком.');
+    if (!/^[\w-]{24}$/.test(pairingCode)) throw Error('Вставьте код доступа целиком.');
 
     const granted = origin.startsWith('http:') ||
       await chrome.permissions.request({origins:[origin + '/*']});

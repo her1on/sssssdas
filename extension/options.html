@@ -10,10 +10,11 @@
 <body>
   <main>
     <h1>Подключение Study Assistant</h1>
+    <p>При анализе расширение отправляет видимый текст вкладки и при необходимости снимок экрана серверу Study Assistant и провайдеру модели. Пока рамка ответа открыта, расширение может отправить следующее распознанное задание на том же сайте.</p>
     <form id="pairing" hidden>
       <label for="server">Адрес сервера</label>
       <input id="server" type="url" required placeholder="https://ваш-сервис.onrender.com" autocomplete="off">
-      <label for="code">Одноразовый код</label>
+      <label for="code">Код доступа</label>
       <input id="code" type="text" required autocapitalize="off" autocomplete="off" spellcheck="false">
       <button>Подключить</button>
     </form>
