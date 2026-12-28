@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подключение Study Assistant</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Подключение Study Assistant</h1>
+    <form id="pairing" hidden>
+      <label for="server">Адрес сервера</label>
+      <input id="server" type="url" required placeholder="https://ваш-сервис.onrender.com" autocomplete="off">
+      <label for="code">Одноразовый код</label>
+      <input id="code" type="text" required autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button>Подключить</button>
+    </form>
+    <section id="connected" hidden>
+      <p id="connection-details"></p>
+      <button id="disconnect" type="button">Отключить это устройство</button>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

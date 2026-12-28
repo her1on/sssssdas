@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "Study Assistant",
+  "description": "Краткая подсказка к видимому заданию на вкладке.",
+  "version": "2.4.0",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "https://*.onrender.com/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Показать или скрыть подсказку",
+    "default_icon": {
+      "16": "icons/wallet-16.png",
+      "24": "icons/wallet-24.png",
+      "32": "icons/wallet-32.png"
+    }
+  },
+  "commands": {
+    "analyze-visible": {
+      "description": "Разобрать задание на активной вкладке",
+      "suggested_key": {
+        "default": "Alt+Shift+U",
+        "mac": "MacCtrl+D"
+      }
+    },
+    "analyze-in-notifications": {
+      "description": "Показать короткую подсказку у колокольчика",
+      "suggested_key": {
+        "default": "Alt+Shift+Y",
+        "mac": "MacCtrl+S"
+      }
+    }
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm/nHrWQls5QuB9TXAfL2XCrc3+G3HRI3pfP6IlqtwA6Otjl79PwpmERSoSt3+TmknKVCgI8KkkqsU/Wm112hhCYP5kZWek4EE4+fKg7iGQeQZaQldYwGJpvNUdLXwJtDYNNrD56x2BuyJ5yGKcJMRZPzPLZzsUgpCxYyvGujKEUwwTS1W1L7gyHDgtW+Ig1pEFepktGm+XUijNEw9eBBos8eP1AxqDBC4bbpRfcCMJlwwxXK310I4pt/GAZxOauBeSA2h1jj/B3T8eO2aPljKY4WweOKEsxezY8+KKHCJVyVPWHzK4TH8Bi63bgKt1amlj/XxQcTPvMVaRZZVZLxzQIDAQAB",
+  "icons": {
+    "16": "icons/wallet-16.png",
+    "32": "icons/wallet-32.png",
+    "48": "icons/wallet-48.png",
+    "128": "icons/wallet-128.png"
+  }
+}
