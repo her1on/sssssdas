@@ -6,7 +6,14 @@ const token = bytes => randomBytes(bytes).toString('base64url');
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
-export function createAccess({ adminToken, reviewCode, temporaryAccess, database = ':memory:', dailyLimit = 100 }) {
+function expiringAccess(value, name) {
+  if (!value) return null;
+  const parsed = value.match(/^([a-f0-9]{64}):(\d{13})$/);
+  if (!parsed) throw Error(`${name}: ожидается хеш SHA-256 и время истечения через двоеточие.`);
+  return { hash: Buffer.from(parsed[1], 'hex'), expiresAt: Number(parsed[2]) };
+}
+
+export function createAccess({ adminToken, reviewCode, temporaryAccess, sharedAccess, database = ':memory:', dailyLimit = 100 }) {
   if (!adminToken || adminToken.length < 32) throw Error('Задайте случайный STUDY_ADMIN_TOKEN длиной от 32 символов.');
   if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) throw Error('STUDY_DAILY_LIMIT должен быть положительным целым числом.');
 
@@ -14,10 +21,8 @@ export function createAccess({ adminToken, reviewCode, temporaryAccess, database
 
   const adminHash = Buffer.from(digest(adminToken), 'hex');
   const reviewHash = reviewCode ? Buffer.from(digest(reviewCode), 'hex') : null;
-  const temporary = temporaryAccess?.match(/^([a-f0-9]{64}):(\d{13})$/);
-  if (temporaryAccess && !temporary) throw Error('STUDY_TEMP_ACCESS: ожидается хеш SHA-256 и время истечения через двоеточие.');
-  const temporaryHash = temporary ? Buffer.from(temporary[1], 'hex') : null;
-  const temporaryExpiry = temporary ? Number(temporary[2]) : 0;
+  const temporary = expiringAccess(temporaryAccess, 'STUDY_TEMP_ACCESS');
+  const shared = expiringAccess(sharedAccess, 'STUDY_SHARED_ACCESS');
   const db = new DatabaseSync(database);
   db.exec(`
     CREATE TABLE IF NOT EXISTS pairing (
@@ -63,6 +68,12 @@ export function createAccess({ adminToken, reviewCode, temporaryAccess, database
       const now = Date.now();
       const sessionToken = token(32);
       const codeHash = digest(code);
+      if (shared && timingSafeEqual(shared.hash, Buffer.from(codeHash, 'hex'))) {
+        if (now >= shared.expiresAt) return null;
+        pruneSessions.run(now);
+        createSession.run(token(12), digest(sessionToken), shared.expiresAt);
+        return { token: sessionToken, expiresAt: shared.expiresAt };
+      }
       if (reviewHash && timingSafeEqual(reviewHash, Buffer.from(codeHash, 'hex'))) {
         pruneSessions.run(now);
         const expiresAt = now + 30 * minute;
@@ -86,8 +97,8 @@ export function createAccess({ adminToken, reviewCode, temporaryAccess, database
       return lookup.get(digest(secret), Date.now());
     },
     allowsTemporaryRequest(secret) {
-      return temporaryHash !== null && Date.now() < temporaryExpiry &&
-        timingSafeEqual(temporaryHash, Buffer.from(digest(secret), 'hex'));
+      return temporary !== null && Date.now() < temporary.expiresAt &&
+        timingSafeEqual(temporary.hash, Buffer.from(digest(secret), 'hex'));
     },
     revoke(id) {
       deletePairing.run(id);

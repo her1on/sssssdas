@@ -9,6 +9,7 @@ const access = createAccess({
   adminToken: process.env.STUDY_ADMIN_TOKEN,
   reviewCode: process.env.STUDY_REVIEW_CODE,
   temporaryAccess: process.env.STUDY_TEMP_ACCESS,
+  sharedAccess: process.env.STUDY_SHARED_ACCESS,
   database: process.env.STUDY_DB_PATH,
   dailyLimit: Number(process.env.STUDY_DAILY_LIMIT ?? 100)
 });
